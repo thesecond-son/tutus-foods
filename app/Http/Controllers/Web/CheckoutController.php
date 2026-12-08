@@ -25,6 +25,9 @@ use Illuminate\Validation\ValidationException;
 
 class CheckoutController extends Controller
 {
+    /** Names of cart items dropped by refreshCartFromProducts() as no longer available. */
+    private array $unavailableItems = [];
+
     /**
      * The cart stores a snapshot of product settings taken when the item was
      * added. Re-read them from the database so admin changes (e.g. turning
@@ -43,7 +46,10 @@ class CheckoutController extends Controller
 
         foreach ($cart as $key => $item) {
             $product = $products->get($item['id'] ?? null);
-            if (!$product) {
+            if (!$product || !$product->active) {
+                // Deleted or switched off in the admin: it can't be bought.
+                $this->unavailableItems[] = $item['name'] ?? 'An item';
+                unset($cart[$key]);
                 continue;
             }
 
@@ -116,6 +122,12 @@ class CheckoutController extends Controller
      */
     private function checkoutError(array $cart, Request $request): ?string
     {
+        // Never charge for a cart that differs from the one the customer saw.
+        if (!empty($this->unavailableItems)) {
+            return implode(', ', array_unique($this->unavailableItems))
+                . ' is no longer available. Please refresh the page to update your cart.';
+        }
+
         if (empty($cart)) {
             return 'Your cart is empty.';
         }
@@ -159,6 +171,13 @@ class CheckoutController extends Controller
     {
         $cart = $this->refreshCartFromProducts(session()->get('cart', []));
         session()->put('cart', $cart);
+
+        if ($this->unavailableItems) {
+            // Shown at the top of the checkout form; the items are already removed.
+            view()->share('errors', (new \Illuminate\Support\ViewErrorBag)->put('default', new \Illuminate\Support\MessageBag([
+                implode(', ', array_unique($this->unavailableItems)) . ' is no longer available and has been removed from your cart.',
+            ])));
+        }
 
         $deliveryOptions = DeliveryOption::all();
         $pickupLocations = PickupLocation::all();

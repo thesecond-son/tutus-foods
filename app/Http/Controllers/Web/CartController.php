@@ -10,7 +10,18 @@ class CartController extends Controller
 {
     public function index()
     {
+        // Drop items the admin has switched off (or deleted) since they were added.
         $cart = session()->get('cart', []);
+        $activeIds = Product::whereIn('id', collect($cart)->pluck('id')->filter())
+            ->where('active', true)->pluck('id')->all();
+        $available = array_filter($cart, fn ($item) => in_array($item['id'] ?? null, $activeIds));
+
+        if (count($available) !== count($cart)) {
+            session(['cart' => $available]);
+            session()->flash('error', 'Some items in your cart are no longer available and have been removed.');
+        }
+
+        $cart = $available;
         return view('web.cart.index', compact('cart'));
     }
 
@@ -19,7 +30,8 @@ class CartController extends Controller
      */
     public function add(Request $request, $id)
     {
-        $product = Product::findOrFail($id);
+        // Switched-off products can't be added, even from an old link or tab.
+        $product = Product::where('active', true)->findOrFail($id);
         $cart = session()->get('cart', []);
 
         // Read quantity from request

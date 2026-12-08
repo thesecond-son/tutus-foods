@@ -39,7 +39,8 @@ class HomeController extends Controller
     
         if ($category) {
             // Eloquent query builder with pagination
-            $products = $category->products()->paginate(12);
+            // Only products switched on in the admin ("Active").
+            $products = $category->products()->where('active', true)->paginate(12);
         } else {
             // Empty paginator to avoid links() errors
             $products = \App\Models\Product::whereNull('id')->paginate(12);

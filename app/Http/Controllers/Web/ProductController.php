@@ -131,7 +131,7 @@ class ProductController extends Controller
 
     public function show($slug)
 {
-    $product = Product::where('slug', $slug)->firstOrFail();
+    $product = Product::where('slug', $slug)->where('active', true)->firstOrFail();
 
     if (request()->ajax()) {
         // If requested via fetch, return only the product partial

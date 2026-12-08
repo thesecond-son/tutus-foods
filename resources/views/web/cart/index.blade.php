@@ -18,6 +18,9 @@
 @endsection
 
 @section('content')
+@if (session('error'))
+    <p class="max-w-7xl mx-auto px-5 md:px-8 pt-24 -mb-16 text-red-600 font-medium text-sm">{{ session('error') }}</p>
+@endif
 <div class="max-w-7xl mx-auto py-20 px-5 md:px-8 grid md:grid-cols-3 gap-8">
 
   {{-- LEFT COLUMN: CART ITEMS --}}
