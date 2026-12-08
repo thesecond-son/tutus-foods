@@ -51,6 +51,9 @@
     <h1 class="text-3xl font-bold text-gray-900 mb-6 section-title">Checkout</h1>
 
     <form id="checkoutForm" action="{{ route('checkout.store') }}" method="POST" class="space-y-10">
+    @if ($errors->any())
+        <p class="text-red-600 font-medium text-sm">{{ $errors->first() }}</p>
+    @endif
       @csrf
 
       {{-- CUSTOMER DETAILS --}}
@@ -60,7 +63,7 @@
           <input type="email" name="customer_email" placeholder="Email" required class="w-full border border-gray-200 rounded-lg px-3 py-2.5 text-sm focus:ring-2 focus:ring-[var(--brand-pink)] outline-none">
           <input type="text" name="customer_first_name" placeholder="First Name" required class="w-full border border-gray-200 rounded-lg px-3 py-2.5 text-sm focus:ring-2 focus:ring-[var(--brand-pink)] outline-none">
           <input type="text" name="customer_last_name" placeholder="Last Name" required class="w-full border border-gray-200 rounded-lg px-3 py-2.5 text-sm focus:ring-2 focus:ring-[var(--brand-pink)] outline-none">
-          <input type="text" name="customer_phone" placeholder="Phone Number" required class="w-full border border-gray-200 rounded-lg px-3 py-2.5 text-sm focus:ring-2 focus:ring-[var(--brand-pink)] outline-none">
+          <input type="tel" name="customer_phone" placeholder="Phone Number (optional)" class="w-full border border-gray-200 rounded-lg px-3 py-2.5 text-sm focus:ring-2 focus:ring-[var(--brand-pink)] outline-none">
           <input type="text" name="customer_instagram" placeholder="Instagram (optional)" class="w-full border border-gray-200 rounded-lg px-3 py-2.5 text-sm md:col-span-2 focus:ring-2 focus:ring-[var(--brand-pink)] outline-none">
           <textarea name="order_notes" placeholder="Order Notes (optional)" class="w-full border border-gray-200 rounded-lg px-3 py-2.5 text-sm md:col-span-2 resize-none focus:ring-2 focus:ring-[var(--brand-pink)] outline-none"></textarea>
         </div>
@@ -403,12 +406,21 @@ pickupDateInput.addEventListener('change', updatePickupTimeSlots);
         togglePaymentAccess();
     }
 
+    // Customer details the server requires before taking any payment.
+    const requiredCustomerInputs = ['customer_email', 'customer_first_name', 'customer_last_name']
+        .map(name => document.querySelector(`input[name="${name}"]`))
+        .filter(Boolean);
+
     function isReadyForPayment() {
+        if (requiredCustomerInputs.some(input => !input.value.trim())) {
+            return false;
+        }
+
         const type = deliveryTypeSelect?.value;
 
         // Pickup: must pick date + time
         if (type === "pickup" || hasPickupOnly) {
-            return pickupDateInput.value && pickupTimeSelect.value;
+            return pickupLocationSelect?.value && pickupDateInput.value && pickupTimeSelect.value;
         }
 
         // Delivery: must pick delivery option
@@ -446,6 +458,7 @@ pickupDateInput.addEventListener('change', updatePickupTimeSlots);
     deliveryPostcodeInput?.addEventListener('input', togglePaymentAccess);
     deliveryOptionSelect?.addEventListener('change', togglePaymentAccess);
     deliveryTypeSelect?.addEventListener('change', togglePaymentAccess);
+    requiredCustomerInputs.forEach(input => input.addEventListener('input', togglePaymentAccess));
 
     toggleMethodBlocks();
 
@@ -579,14 +592,10 @@ function loadSquareButton() {
         delivery_fee: deliveryFee
     };
 
-    // ✅ ADD THIS DEBUG LOG
-    console.log('Customer Info being sent:', customerInfo);
-    console.log('Phone value:', customerInfo.customer_phone);
-
-    // ✅ ADD VALIDATION
-    if (!customerInfo.customer_phone || customerInfo.customer_phone.trim() === '') {
-        alert('Please enter a phone number');
-        throw new Error('Phone number is required');
+    // Email is required (order confirmation goes there); phone is optional.
+    if (!customerInfo.customer_email || customerInfo.customer_email.trim() === '') {
+        alert('Please enter your email address');
+        throw new Error('Email is required');
     }
 
     return customerInfo;
@@ -604,7 +613,7 @@ async function verifyBuyer(payments, token, customerInfo) {
             givenName: customerInfo.customer_first_name,
             familyName: customerInfo.customer_last_name,
             email: customerInfo.customer_email,
-            phone: customerInfo.customer_phone,
+            phone: customerInfo.customer_phone?.trim() || undefined,
         },
     };
     const result = await payments.verifyBuyer(token, verificationDetails);
@@ -637,12 +646,12 @@ const card = await payments.card();
 await card.attach('#card-container');
 
 
-// ✅ Disable button until phone is filled
+// Disable button until email is filled (phone is optional)
 const sqPayBtn = document.getElementById('sq-pay');
-    const phoneInput = document.querySelector('input[name="customer_phone"]');
-    
-    function checkPhone() {
-        if (!phoneInput.value.trim()) {
+    const emailInput = document.querySelector('input[name="customer_email"]');
+
+    function checkEmail() {
+        if (!emailInput.value.trim()) {
             sqPayBtn.disabled = true;
             sqPayBtn.classList.add('opacity-50', 'cursor-not-allowed');
         } else {
@@ -651,8 +660,8 @@ const sqPayBtn = document.getElementById('sq-pay');
         }
     }
     
-    phoneInput.addEventListener('input', checkPhone);
-    checkPhone(); // Check initial state
+    emailInput.addEventListener('input', checkEmail);
+    checkEmail(); // Check initial state
     // ✅ END OF ADDITION
 
 // 3️⃣ On Payment
@@ -771,7 +780,7 @@ sqPayBtn.addEventListener('click', async () => {
         const orderTotal = parseFloat(document.getElementById('orderTotal').textContent.replace('£', '') || 0).toFixed(2);
 
 
-        if (!emailEl || !firstNameEl || !lastNameEl || !phoneEl || !deliveryTypeEl) {
+        if (!emailEl || !firstNameEl || !lastNameEl || !deliveryTypeEl) {
                 console.error("Required checkout fields are missing");
                 alert("Please fill in all required fields before completing the payment.");
                 enablePayPalButton();
@@ -815,7 +824,7 @@ sqPayBtn.addEventListener('click', async () => {
                     customer_email: emailEl.value,
                     customer_first_name: firstNameEl.value,
                     customer_last_name: lastNameEl.value,
-                    customer_phone: phoneEl.value,
+                    customer_phone: phoneEl?.value || null,
                     customer_instagram: instagramEl?.value ?? null,
                     order_notes: orderNotesEl?.value ?? null,
                     delivery_type: deliveryTypeEl.value,
@@ -834,6 +843,9 @@ sqPayBtn.addEventListener('click', async () => {
                 .then(data => {
                     console.log('PayPal createOrder response', data);
                     if (!data.orderID) {
+                        // Show the server's reason (e.g. missing delivery option)
+                        // instead of a silent PayPal popup failure.
+                        alert(data.message || 'We could not start the PayPal payment. Please check your details and try again.');
                         throw new Error('PayPal order creation failed');
                     }
                     return data.orderID;
@@ -878,7 +890,7 @@ sqPayBtn.addEventListener('click', async () => {
             const pickupDateInput = document.getElementById('pickup_date');
             const pickupTimeSelect = document.querySelector('#pickup_container select[name="pickup_time"]');
 
-            if (!emailEl || !firstNameEl || !lastNameEl || !phoneEl || !deliveryTypeEl) {
+            if (!emailEl || !firstNameEl || !lastNameEl || !deliveryTypeEl) {
                 console.error("Required checkout fields are missing");
                 alert("Please fill in all required fields before completing the payment.");
                 enablePayPalButton();
@@ -889,7 +901,7 @@ sqPayBtn.addEventListener('click', async () => {
                 customer_email: emailEl.value,
                 customer_first_name: firstNameEl.value,
                 customer_last_name: lastNameEl.value,
-                customer_phone: phoneEl.value,
+                customer_phone: phoneEl?.value || null,
                 customer_instagram: instagramEl.value ?? null,
                 order_notes: orderNotesEl.value ?? null,
                 delivery_type: deliveryTypeEl.value,

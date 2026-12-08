@@ -84,21 +84,75 @@ class CheckoutController extends Controller
     }
 
     /**
-     * A delivery order must name a real delivery option, otherwise
-     * calculateDeliveryFee() returns 0 and the customer is charged for the
-     * items only. Must run BEFORE any payment is created or charged.
+     * Everything an order needs, checked BEFORE any payment is created or
+     * charged. Anything that fails after money is taken can only be fixed by
+     * hand, so nothing here may be left to the post-payment step.
      */
-    private function deliveryOptionError(Request $request): ?string
+    private function checkoutRules(): array
     {
-        if ($request->delivery_type !== 'delivery') {
-            return null;
+        return [
+            'customer_email'      => 'required|email|max:255',
+            'customer_first_name' => 'required|string|max:255',
+            'customer_last_name'  => 'required|string|max:255',
+            // Email is required (confirmation is sent there); phone is optional.
+            'customer_phone'      => 'nullable|string|max:50',
+            'customer_instagram'  => 'nullable|string|max:255',
+            'order_notes'         => 'nullable|string|max:2000',
+            'delivery_type'       => 'required|in:pickup,delivery',
+            // Without a delivery option calculateDeliveryFee() returns 0 and the
+            // customer is charged for the items only (the Dec 2026 PayPal bug).
+            'delivery_option_id'  => 'required_if:delivery_type,delivery|nullable|exists:delivery_options,id',
+            'delivery_address'    => 'required_if:delivery_type,delivery|nullable|string|max:500',
+            'delivery_town'       => 'required_if:delivery_type,delivery|nullable|string|max:500',
+            'delivery_postcode'   => 'required_if:delivery_type,delivery|nullable|string|max:500',
+            'pickup_location_id'  => 'required_if:delivery_type,pickup|nullable|exists:pickup_locations,id',
+            'pickup_date'         => 'required_if:delivery_type,pickup|nullable|date',
+            'pickup_time'         => 'nullable|string|max:50',
+        ];
+    }
+
+    /**
+     * Returns a customer-facing error, or null when the order can be paid for.
+     */
+    private function checkoutError(array $cart, Request $request): ?string
+    {
+        if (empty($cart)) {
+            return 'Your cart is empty.';
         }
 
-        if (!$request->delivery_option_id || !DeliveryOption::whereKey($request->delivery_option_id)->exists()) {
-            return 'Please choose a delivery option.';
+        $validator = \Validator::make($request->all(), $this->checkoutRules(), [
+            'delivery_option_id.required_if' => 'Please choose a delivery option.',
+            'delivery_address.required_if'   => 'Please enter your delivery address.',
+            'delivery_town.required_if'      => 'Please enter your delivery town.',
+            'delivery_postcode.required_if'  => 'Please enter your delivery postcode.',
+            'pickup_location_id.required_if' => 'Please choose a pickup location.',
+            'pickup_date.required_if'        => 'Please choose a pickup date.',
+            'customer_email.required'        => 'Please enter your email address.',
+            'customer_email.email'           => 'Please enter a valid email address.',
+        ]);
+
+        if ($validator->fails()) {
+            return $validator->errors()->first();
+        }
+
+        if ($request->delivery_type === 'delivery' && $this->cartRequiresPickup($cart)) {
+            return 'Some products in your cart are pickup-only. Please choose pickup.';
+        }
+
+        $cartItems = collect($cart);
+        if ($cartItems->contains(fn ($i) => !empty($i['seasonal'])) && $cartItems->contains(fn ($i) => empty($i['seasonal']))) {
+            return 'Seasonal items must be ordered separately. Please remove non-seasonal items to continue.';
         }
 
         return null;
+    }
+
+    /** Lets this browser view the success page for an order it just paid for. */
+    private function rememberPlacedOrder(Order $order): void
+    {
+        $ids = session('placed_orders', []);
+        $ids[] = $order->id;
+        session(['placed_orders' => array_values(array_unique(array_slice($ids, -20)))]);
     }
 
     public function index()
@@ -114,10 +168,10 @@ class CheckoutController extends Controller
     }
 
     // --- Order creation after payment ---
-    public function createOrderAfterPayment(Request $request, $paymentMethod, $paymentStatus, $paymentReference = null)
+    private function createOrderAfterPayment(Request $request, array $cart, $paymentMethod, $paymentStatus, $paymentReference = null)
     {
-        // ✅ Prefer the cart sent with the request (survives session loss during 3DS/redirect flows)
-        $cart = $this->refreshCartFromProducts($request->input('cart') ?: session()->get('cart', []));
+        // $cart is exactly the cart that was charged: never re-read it from the
+        // request here, or the stored items/total could differ from the charge.
         if (!$cart) {
             // A payment has already been captured at this point — never quietly return
             // a JsonResponse here, since callers expect an Order and will crash on ->id,
@@ -128,22 +182,8 @@ class CheckoutController extends Controller
             );
         }
 
-        $request->validate([
-            'customer_email' => 'required|email',
-            'customer_first_name' => 'required|string',
-            'customer_last_name' => 'required|string',
-            'customer_phone' => 'required|string',
-            'delivery_type' => 'required|in:pickup,delivery',
-            'delivery_option_id' => 'nullable|exists:delivery_options,id',
-            'delivery_address' => 'nullable|string|max:500',
-            'delivery_town' => 'nullable|string|max:500',
-            'delivery_postcode' => 'nullable|string|max:500',
-            'delivery_fee' => 'nullable|numeric|min:0',
-            'pickup_location_id' => 'nullable|exists:pickup_locations,id',
-            'pickup_date' => 'nullable|date',
-            'pickup_time' => 'nullable|string',
-        ]);
-
+        // No validation here: the request was fully checked by checkoutError()
+        // before charging. Throwing now would leave a paid order unrecorded.
         $totalAmount = $this->calculateTotal($cart, $request);
 
         $order = DB::transaction(function () use (
@@ -201,9 +241,11 @@ class CheckoutController extends Controller
     
             // Clear cart
             session()->forget('cart');
-    
+
             return $order;
         });
+
+        $this->rememberPlacedOrder($order);
 
         // REGISTER EMAILS HERE (inside transaction)
         DB::afterCommit(function () use ($order) {
@@ -227,34 +269,13 @@ class CheckoutController extends Controller
 // --- PayPal ---
 public function createPayPalOrder(Request $request)
 {
-    $cart = $this->refreshCartFromProducts($request->cart ?? session()->get('cart'));
+    $cart = $this->refreshCartFromProducts(session()->get('cart') ?: $request->cart);
 
-    if (!$cart || empty($cart)) {
-        return response()->json([
-            'error' => true,
-            'message' => 'Cart is empty',
-        ], 422);
-    }
-
-    if ($request->delivery_type === 'delivery' && $this->cartRequiresPickup($cart)) {
-        return response()->json([
-            'error' => true,
-            'message' => 'Some products in your cart are pickup-only. Please choose pickup.',
-        ], 422);
-    }
-
-    if ($error = $this->deliveryOptionError($request)) {
+    // Check everything before creating anything at PayPal, so a bad request
+    // never leaves an orphan PayPal order (or an under-priced one) behind.
+    if ($error = $this->checkoutError($cart, $request)) {
         return response()->json(['error' => true, 'message' => $error], 422);
     }
-
-    // Validate before creating anything at PayPal, so a bad request never
-    // leaves an orphan PayPal order behind.
-    $request->validate([
-        'customer_email' => 'required|email',
-        'customer_first_name' => 'required|string',
-        'customer_last_name' => 'required|string',
-        'delivery_type' => 'required|in:pickup,delivery',
-    ]);
 
     try {
 
@@ -493,7 +514,8 @@ public function capturePayPalOrder(Request $request)
         });
 
         session()->forget('cart');
-    
+        $this->rememberPlacedOrder($order);
+
         return response()->json([
             'status' => 'success',
             'order_id' => $order->id,
@@ -537,17 +559,17 @@ public function createSquarePayment(Request $request)
         'session_id' => session()->getId(),
     ]);
 
-    $cart = $this->refreshCartFromProducts(session()->get('cart', []));
+    // The session cart is the source of truth; the request copy is only a
+    // fallback for a session lost during 3DS. Prices always come from the DB.
+    // This same $cart is charged AND recorded, so they can never differ.
+    $cart = $this->refreshCartFromProducts(session()->get('cart') ?: $request->input('cart'));
 
-    if ($request->delivery_type === 'delivery' && $this->cartRequiresPickup($cart)) {
-        return response()->json([
-            'status' => 'failed',
-            'errors' => 'Some products in your cart are pickup-only. Please choose pickup.',
-        ], 422);
+    if ($error = $this->checkoutError($cart, $request)) {
+        return response()->json(['status' => 'failed', 'errors' => $error], 422);
     }
 
-    if ($error = $this->deliveryOptionError($request)) {
-        return response()->json(['status' => 'failed', 'errors' => $error], 422);
+    if (!$request->filled('source_id')) {
+        return response()->json(['status' => 'failed', 'errors' => 'Card details are missing. Please try again.'], 422);
     }
 
     $totalAmount = $this->calculateTotal($cart, $request);
@@ -568,17 +590,23 @@ public function createSquarePayment(Request $request)
     ]);
         
 
-    // ✅ NEW SDK CLIENT
-    $square = new SquareClient(
-        token: $accessToken,
-        options: [
-            'baseUrl' => $mode === 'live'
-                ? Environments::Production->value
-                : Environments::Sandbox->value,
-        ]
-    );
+    // Bound in tests to fake Square; otherwise the real SDK client.
+    $square = app()->bound('square.client')
+        ? app('square.client')
+        : new SquareClient(
+            token: $accessToken,
+            options: [
+                'baseUrl' => $mode === 'live'
+                    ? Environments::Production->value
+                    : Environments::Sandbox->value,
+            ]
+        );
 
     $orderId = 'ORD-' . strtoupper(uniqid());
+
+    // A card token can only be charged once; keying idempotency on it means a
+    // retried request (double click, network retry) can't charge twice.
+    $idempotencyKey = 'sq-' . substr(hash('sha256', (string) $request->source_id), 0, 40);
 
     // ✅ Correct Money object
     $money = new Money([
@@ -589,7 +617,7 @@ public function createSquarePayment(Request $request)
     // ✅ Correct CreatePaymentRequest
     $paymentRequest = new CreatePaymentRequest([
         'sourceId' => (string) $request->source_id,
-        'idempotencyKey' => (string) $orderId,
+        'idempotencyKey' => $idempotencyKey,
         'amountMoney' => $money,
         'autocomplete' => true,
         'buyerEmailAddress' => $request->customer_email,
@@ -615,6 +643,7 @@ public function createSquarePayment(Request $request)
             try {
                 $order = $this->createOrderAfterPayment(
                     $request,
+                    $cart,
                     'square',
                     'paid',
                     $payment->getId()
@@ -737,109 +766,31 @@ public function createSquarePayment(Request $request)
         return 0;
     }
 
+    /**
+     * The checkout form's plain POST target. Orders are only ever created
+     * after a real Square or PayPal payment, so this never creates one: it
+     * used to store unpaid "pending" orders and email them out as if placed.
+     */
     public function store(Request $request)
-{
-    $cart = $this->refreshCartFromProducts(session()->get('cart', []));
-    if (empty($cart)) {
-        return redirect()->back()->withErrors('Your cart is empty.');
+    {
+        return redirect()->route('checkout')
+            ->withErrors('Please complete your order by paying with card or PayPal below.');
     }
 
-    $this->ensureDeliveryTypeAllowed($cart, $request);
-
-    $request->validate([
-        'customer_email' => 'required|email',
-        'customer_first_name' => 'required|string',
-        'customer_last_name' => 'required|string',
-        'customer_phone' => 'required|string',
-        'delivery_type' => 'required|in:pickup,delivery',
-        'delivery_option_id' => 'nullable|exists:delivery_options,id',
-        'delivery_address' => 'nullable|string|max:500',
-        'delivery_town' => 'nullable|string|max:500',
-        'delivery_postcode' => 'nullable|string|max:500',
-        'delivery_fee' => 'nullable|numeric|min:0',
-        'pickup_location_id' => 'nullable|exists:pickup_locations,id',
-        'pickup_date' => 'nullable|date',
-        'pickup_time' => 'nullable|string',
-        'payment_method' => 'required|string',
-    ]);
-
-    $totalAmount = $this->calculateTotal($cart, $request);
-
-    $order = DB::transaction(function () use ($request, $cart, $totalAmount) {
-        $order = Order::create([
-            'order_number' => 'ORD-' . strtoupper(uniqid()),
-            'customer_email' => $request->customer_email,
-            'customer_first_name' => $request->customer_first_name,
-            'customer_last_name' => $request->customer_last_name,
-            'customer_phone' => $request->customer_phone,
-            'customer_instagram' => $request->customer_instagram,
-            'order_notes' => $request->order_notes,
-            'delivery_type' => $request->delivery_type,
-            'delivery_option_id' => $request->delivery_option_id,
-            'delivery_address' => $request->delivery_address,
-            'delivery_town' => $request->delivery_town,
-            'delivery_postcode' => $request->delivery_postcode,
-            'delivery_fee' => $this->calculateDeliveryFee($cart, $request),
-            'pickup_location_id' => $request->pickup_location_id,
-            'pickup_date' => $request->pickup_date,
-            'pickup_time' => $request->pickup_time,
-            'total_amount' => $totalAmount,
-            'payment_method' => $request->payment_method,
-            'payment_status' => 'pending', // For now
-            'delivery_pickup_status' => false,
-        ]);
-
-        $orderItems = [];
-        foreach ($cart as $key => $details) {
-            $orderItems[] = [
-                'order_id' => $order->id,
-                'product_id' => $details['id'] ?? $key, 
-                'quantity' => $details['quantity'],
-                'unit_price' => $details['price'],
-                'total_price' => $details['price'] * $details['quantity'],
-                'product_options' => !empty($details['options']) ? $details['options'] : null,
-                'created_at' => now(),
-                'updated_at' => now(),
-            ];
+    public function success($orderId)
+    {
+        // Only the browser that placed the order may see its details (name,
+        // phone, address). Order ids are sequential, so without this check
+        // anyone could read every customer's details by changing the number.
+        if (!in_array((int) $orderId, array_map('intval', session('placed_orders', [])), true)) {
+            return redirect()->route('home')
+                ->with('status', 'Thank you for your order. Your confirmation has been sent by email.');
         }
 
-        OrderItem::insert($orderItems);
+        $order = Order::with(['items.product'])->findOrFail($orderId);
 
         session()->forget('cart');
 
-        return $order;
-    });
-
-
-    DB::afterCommit(function () use ($order) {
-        Mail::to($order->customer_email)->send(new CustomerOrderMail($order));
-        Mail::to('info@tutuscupcakes.com')->send(new AdminOrderMail($order));
-        Mail::to('rominiyifatinikun@gmail.com')->send(new AdminOrderMail($order));
-    });
-    
-    // 🔔 3. Create a Filament admin notification
-    Notification::make()
-        ->title('New Order')
-        ->body("Order {$order->order_number} was placed.")
-        ->success()
-        ->sendToDatabase(\App\Models\User::whereHas('roles', fn($q) => $q->where('name', 'admin'))->get());
-
-
-    // Redirect to a success page or show a thank-you message
-    return redirect()->route('checkout.success', $order->id)->with('status', 'Order placed successfully!');
-}
-
-
-public function success($orderId)
-{
-
-    $order = Order::with(['items.product'])->findOrFail($orderId); // load products
-
-    // optional: clear cart session
-    session()->forget('cart');
-
-    return view('web.checkout.success', compact('order'));
-}
-
-
+        return view('web.checkout.success', compact('order'));
+    }
 }

@@ -129,7 +129,6 @@ Route::prefix('cart')->name('cart.')->group(function () {
 
 // Checkout flow
 Route::get('/checkout', [CheckoutController::class, 'index'])->name('checkout');
-Route::post('/checkout', [CheckoutController::class, 'createOrderAfterPayment']);
 Route::post('/checkout/store', [CheckoutController::class, 'store'])->name('checkout.store')->middleware('throttle:10,1');;
 Route::post('/checkout/paypal/create', [CheckoutController::class, 'createPayPalOrder'])->name('checkout.paypal.create')->middleware('throttle:10,1');
 Route::post('/checkout/paypal/capture', [CheckoutController::class, 'capturePayPalOrder'])->name('checkout.paypal.capture')->middleware('throttle:10,1');
