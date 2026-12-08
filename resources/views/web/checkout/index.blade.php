@@ -816,10 +816,18 @@ sqPayBtn.addEventListener('click', async () => {
                     customer_first_name: firstNameEl.value,
                     customer_last_name: lastNameEl.value,
                     customer_phone: phoneEl.value,
+                    customer_instagram: instagramEl?.value ?? null,
+                    order_notes: orderNotesEl?.value ?? null,
                     delivery_type: deliveryTypeEl.value,
                     delivery_address: document.querySelector('textarea[name="delivery_address"]')?.value ?? null,
                     delivery_town: document.querySelector('textarea[name="delivery_town"]')?.value ?? null,
-                    delivery_postcode: document.querySelector('textarea[name="delivery_postcode"]')?.value ?? null
+                    delivery_postcode: document.querySelector('textarea[name="delivery_postcode"]')?.value ?? null,
+                    // The server prices delivery from this: without it the
+                    // PayPal charge would leave out the delivery fee.
+                    delivery_option_id: deliveryOptionSelect?.value || null,
+                    pickup_location_id: pickupLocationSelect?.value ?? null,
+                    pickup_date: pickupDateInput?.value ?? null,
+                    pickup_time: pickupTimeSelect?.value ?? null
                 })
             })
                 .then(res => res.json())

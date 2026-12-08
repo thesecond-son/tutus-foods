@@ -83,6 +83,24 @@ class CheckoutController extends Controller
         }
     }
 
+    /**
+     * A delivery order must name a real delivery option, otherwise
+     * calculateDeliveryFee() returns 0 and the customer is charged for the
+     * items only. Must run BEFORE any payment is created or charged.
+     */
+    private function deliveryOptionError(Request $request): ?string
+    {
+        if ($request->delivery_type !== 'delivery') {
+            return null;
+        }
+
+        if (!$request->delivery_option_id || !DeliveryOption::whereKey($request->delivery_option_id)->exists()) {
+            return 'Please choose a delivery option.';
+        }
+
+        return null;
+    }
+
     public function index()
     {
         $cart = $this->refreshCartFromProducts(session()->get('cart', []));
@@ -225,6 +243,18 @@ public function createPayPalOrder(Request $request)
         ], 422);
     }
 
+    if ($error = $this->deliveryOptionError($request)) {
+        return response()->json(['error' => true, 'message' => $error], 422);
+    }
+
+    // Validate before creating anything at PayPal, so a bad request never
+    // leaves an orphan PayPal order behind.
+    $request->validate([
+        'customer_email' => 'required|email',
+        'customer_first_name' => 'required|string',
+        'customer_last_name' => 'required|string',
+        'delivery_type' => 'required|in:pickup,delivery',
+    ]);
 
     try {
 
@@ -246,7 +276,7 @@ public function createPayPalOrder(Request $request)
             ], 422);
         }
 
-        $provider = new PayPalClient;
+        $provider = app(PayPalClient::class);
         $provider->setApiCredentials(config('paypal'));
 
         // 1. Generate Access Token
@@ -283,13 +313,7 @@ public function createPayPalOrder(Request $request)
             ], 500);
         }
 
-        \Log::error('PayPal Order Creation Response', $order);
-
-        $request->validate([
-            'customer_email' => 'required|email',
-            'customer_first_name' => 'required|string',
-            'customer_last_name' => 'required|string',
-        ]);        
+        \Log::info('PayPal Order Creation Response', $order);
 
         $localOrder = Order::create([
             'order_number'      => 'ORD-' . strtoupper(uniqid()),
@@ -300,7 +324,9 @@ public function createPayPalOrder(Request $request)
             'customer_first_name' => $request->customer_first_name,
             'customer_last_name'  => $request->customer_last_name,
             'customer_phone'    => $request->customer_phone,
-        
+            'customer_instagram'=> $request->customer_instagram,
+            'order_notes'       => $request->order_notes,
+
             'delivery_type'     => $request->delivery_type,
             'delivery_option_id'=> $request->delivery_option_id,
             'delivery_address'  => $request->delivery_address,
@@ -377,7 +403,7 @@ public function capturePayPalOrder(Request $request)
     
     // Pickup-only check against the snapshot, before any money is captured
     $snapshotCart = json_decode($order->cart_snapshot ?? '[]', true) ?: [];
-    if ($request->delivery_type === 'delivery' && $this->cartRequiresPickup($snapshotCart)) {
+    if ($order->delivery_type === 'delivery' && $this->cartRequiresPickup($snapshotCart)) {
         return response()->json([
             'status' => 'failed',
             'message' => 'Some products in your cart are pickup-only. Please choose pickup.',
@@ -385,7 +411,7 @@ public function capturePayPalOrder(Request $request)
     }
 
     // 3️⃣ Capture payment from PayPal
-    $provider = new PayPalClient;
+    $provider = app(PayPalClient::class);
     $provider->setApiCredentials(config('paypal'));
     $provider->getAccessToken();
 
@@ -405,25 +431,15 @@ public function capturePayPalOrder(Request $request)
 
         DB::transaction(function () use ($order, $request) {
 
-            // ✅ Recalculate from the cart snapshot taken at order creation —
-            // never trust $request->delivery_fee for what actually gets stored.
-            $cartForFee = json_decode($order->cart_snapshot ?? '[]', true) ?: [];
-
-            // 1️⃣ Mark order as paid
+            // 1️⃣ Mark order as paid. Delivery/pickup details and the fee were
+            // fixed when the PayPal order (and its amount) was created, so they
+            // are NOT taken from this request: changing them here would let the
+            // stored order disagree with what was actually charged.
             $order->update([
                 'payment_status' => 'paid',
                 'status' => 'completed',
-
-                'delivery_type' => $request->delivery_type,
-                'delivery_option_id'=> $request->delivery_option_id,
-                'delivery_address'  => $request->delivery_address,
-                'delivery_town'     => $request->delivery_town,
-                'delivery_postcode' => $request->delivery_postcode,
-                'delivery_fee'      => $this->calculateDeliveryFee($cartForFee, $request),
-            
-                'pickup_location_id'=> $request->pickup_location_id,
-                'pickup_date'       => $request->pickup_date,
-                'pickup_time'       => $request->pickup_time,
+                'customer_instagram' => $request->customer_instagram ?? $order->customer_instagram,
+                'order_notes'        => $request->order_notes ?? $order->order_notes,
             ]);
 
             if ($order->items()->exists()) {
@@ -528,6 +544,10 @@ public function createSquarePayment(Request $request)
             'status' => 'failed',
             'errors' => 'Some products in your cart are pickup-only. Please choose pickup.',
         ], 422);
+    }
+
+    if ($error = $this->deliveryOptionError($request)) {
+        return response()->json(['status' => 'failed', 'errors' => $error], 422);
     }
 
     $totalAmount = $this->calculateTotal($cart, $request);
