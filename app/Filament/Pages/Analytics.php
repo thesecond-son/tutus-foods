@@ -74,18 +74,21 @@ class Analytics extends BaseDashboard
         ]);
     }
 
+    /** Also registered with Livewire in AdminPanelProvider, so chart refreshes and filter changes can find them. */
+    public const WIDGETS = [
+        SalesStatsOverview::class,
+        SalesOverTimeChart::class,
+        TopProductsByRevenueChart::class,
+        TopProductsByQuantityChart::class,
+        DeliveryPickupChart::class,
+        PaymentMethodChart::class,
+        SeasonalSalesChart::class,
+        CategoryRevenueChart::class,
+    ];
+
     public function getWidgets(): array
     {
-        return [
-            SalesStatsOverview::class,
-            SalesOverTimeChart::class,
-            TopProductsByRevenueChart::class,
-            TopProductsByQuantityChart::class,
-            DeliveryPickupChart::class,
-            PaymentMethodChart::class,
-            SeasonalSalesChart::class,
-            CategoryRevenueChart::class,
-        ];
+        return self::WIDGETS;
     }
 
     public function getColumns(): int|array

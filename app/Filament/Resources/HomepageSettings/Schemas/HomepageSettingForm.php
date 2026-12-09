@@ -2,15 +2,13 @@
 
 namespace App\Filament\Resources\HomepageSettings\Schemas;
 
-use Filament\Schemas\Schema;
+use Filament\Forms\Components\FileUpload;
+use Filament\Forms\Components\Repeater;
+use Filament\Forms\Components\Textarea;
+use Filament\Forms\Components\TextInput;
+use Filament\Forms\Components\Toggle;
 use Filament\Schemas\Components\Section;
-use Filament\Forms\Components\{
-    TextInput,
-    Textarea,
-    Repeater,
-    FileUpload,
-    Toggle
-};
+use Filament\Schemas\Schema;
 
 class HomepageSettingForm
 {
@@ -38,16 +36,21 @@ class HomepageSettingForm
                         ->schema([
                             FileUpload::make('image')
                                 ->image()
+                                // Shrink big photos in the browser before upload so pages stay fast.
+                                ->imageResizeMode('contain')
+                                ->imageResizeTargetWidth('1920')
+                                ->imageResizeTargetHeight('1920')
+                                ->imageResizeUpscale(false)
                                 ->disk('public')
                                 ->directory('homepage/hero')
                                 ->imagePreviewHeight(120)
                                 ->visibility('public')
                                 ->required(),
-                    TextInput::make('image_alt')
+                            TextInput::make('image_alt')
                                 ->label('Image Alt Text')
                                 ->placeholder('e.g., Chocolate cake with frosting')
                                 ->maxLength(255)
-                                ->columnSpanFull(),       
+                                ->columnSpanFull(),
                         ])
                         ->minItems(3)
                         ->maxItems(3)
@@ -62,6 +65,11 @@ class HomepageSettingForm
                         ->schema([
                             FileUpload::make('image')
                                 ->image()
+                                // Shrink big photos in the browser before upload so pages stay fast.
+                                ->imageResizeMode('contain')
+                                ->imageResizeTargetWidth('1920')
+                                ->imageResizeTargetHeight('1920')
+                                ->imageResizeUpscale(false)
                                 ->disk('public')
                                 ->directory('homepage/favourites')
                                 ->visibility('public')
@@ -72,7 +80,7 @@ class HomepageSettingForm
                                 ->label('Image Alt Text')
                                 ->placeholder('e.g., Chocolate cake with frosting')
                                 ->maxLength(255)
-                                ->columnSpanFull(), 
+                                ->columnSpanFull(),
 
                             TextInput::make('title')
                                 ->required(),
@@ -93,6 +101,11 @@ class HomepageSettingForm
                         ->schema([
                             FileUpload::make('image')
                                 ->image()
+                                // Shrink big photos in the browser before upload so pages stay fast.
+                                ->imageResizeMode('contain')
+                                ->imageResizeTargetWidth('1920')
+                                ->imageResizeTargetHeight('1920')
+                                ->imageResizeUpscale(false)
                                 ->disk('public')
                                 ->directory('homepage/brands')
                                 ->visibility('public')
@@ -103,7 +116,7 @@ class HomepageSettingForm
                                 ->label('Image Alt Text')
                                 ->placeholder('e.g., Chocolate cake with frosting')
                                 ->maxLength(255)
-                                ->columnSpanFull(), 
+                                ->columnSpanFull(),
 
                             TextInput::make('title')
                                 ->required(),
@@ -150,17 +163,17 @@ class HomepageSettingForm
                 ])
                 ->columnSpanFull()
                 ->collapsible(),
-            
-            //ORDER CUT-OFF TIMES
+
+            // ORDER CUT-OFF TIMES
             Section::make('Order Cut-Off Times')
                 ->schema([
                     TextInput::make('order_cutoff_times.subtitle')
-                    ->label('Section Subtitle')
-                    ->required(),
+                        ->label('Section Subtitle')
+                        ->required(),
 
                     Repeater::make('order_cutoff_times.items')
                         ->schema([
-                           TextInput::make('pickup_day'),
+                            TextInput::make('pickup_day'),
 
                             TextInput::make('order_by'),
                         ])
@@ -173,16 +186,21 @@ class HomepageSettingForm
                     FileUpload::make('footer.image')
                         ->label('Footer Logo')
                         ->image()
+                        // Shrink big photos in the browser before upload so pages stay fast.
+                        ->imageResizeMode('contain')
+                        ->imageResizeTargetWidth('1920')
+                        ->imageResizeTargetHeight('1920')
+                        ->imageResizeUpscale(false)
                         ->disk('public')
                         ->directory('homepage/footer')
                         ->visibility('public')
                         ->imagePreviewHeight(80),
-                    
+
                     TextInput::make('footer.image_alt')
                         ->label('Image Alt Text')
                         ->placeholder('e.g., Chocolate cake with frosting')
                         ->maxLength(255)
-                        ->columnSpanFull(), 
+                        ->columnSpanFull(),
 
                     TextInput::make('footer.phone'),
                     TextInput::make('footer.email')->email(),

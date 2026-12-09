@@ -14,7 +14,7 @@
   <!-- Background Slides -->
   <div class="absolute inset-0">
     @foreach($homepage->hero['slides'] as $index => $slide)
-      <img src="{{ asset('storage/'.$slide['image']) }}" fetchpriority="high"
+      <img src="{{ asset('storage/'.$slide['image']) }}" fetchpriority="{{ $index === 0 ? 'high' : 'low' }}" decoding="{{ $index === 0 ? 'sync' : 'async' }}"
            class="slide {{ $index === 0 ? 'active' : '' }}"
            alt="{{ $slide['image_alt'] ?? 'Freshly baked bread by Tutu’s Foods' }}">
     @endforeach
@@ -120,11 +120,11 @@
 <section id="shop-christmas" class="bg-red-50 py-24 px-6 relative overflow-hidden">
   <div class="absolute inset-0 pointer-events-none">
     <!-- Snowflakes in the background -->
-    <img src="{{ asset('images/snowflakes.webp') }}" alt="Snowflakes"
+    <img src="{{ asset('images/snowflakes.webp') }}" alt="Snowflakes" loading="lazy" decoding="async"
          class="absolute inset-0 w-full h-full object-cover opacity-20 z-0">
 
     <!-- Ornament on top -->
-    <img src="{{ asset('images/ornaments.webp') }}" alt="Christmas Ornament"
+    <img src="{{ asset('images/ornaments.webp') }}" alt="Christmas Ornament" loading="lazy" decoding="async"
          class="absolute inset-0 w-full m-auto opacity-20 z-10">
   </div>
 

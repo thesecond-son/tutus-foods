@@ -4,12 +4,12 @@ namespace App\Filament\Resources\Products\Schemas;
 
 use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\FileUpload;
-use Filament\Forms\Components\TextInput;
-use Filament\Forms\Components\Textarea;
-use Filament\Forms\Components\Toggle;
-use Filament\Forms\Components\Select;
-use Filament\Schemas\Schema;
 use Filament\Forms\Components\Repeater;
+use Filament\Forms\Components\Select;
+use Filament\Forms\Components\Textarea;
+use Filament\Forms\Components\TextInput;
+use Filament\Forms\Components\Toggle;
+use Filament\Schemas\Schema;
 
 class ProductForm
 {
@@ -18,7 +18,7 @@ class ProductForm
         return $schema
             ->components([
                 TextInput::make('sku')
-                     ->label('SKU')
+                    ->label('SKU')
                     ->default(null),
                 TextInput::make('name')
                     ->required(),
@@ -32,6 +32,11 @@ class ProductForm
                     ->columnSpanFull(),
                 FileUpload::make('image_path')
                     ->image()
+                    // Shrink big photos in the browser before upload so pages stay fast.
+                    ->imageResizeMode('contain')
+                    ->imageResizeTargetWidth('1920')
+                    ->imageResizeTargetHeight('1920')
+                    ->imageResizeUpscale(false)
                     ->disk('public')
                     ->directory('products')
                     ->visibility('public')
@@ -56,7 +61,7 @@ class ProductForm
                             ->label('Option Name')
                             ->placeholder('e.g., Flavor, Size')
                             ->required(),
-                
+
                         Repeater::make('values')
                             ->label('Values')
                             ->schema([
@@ -73,7 +78,7 @@ class ProductForm
                     ->columns(1)
                     ->collapsed()
                     ->columnSpanFull()
-                    ->addActionLabel('Add Option'),             
+                    ->addActionLabel('Add Option'),
                 TextInput::make('base_price')
                     ->numeric()
                     ->required(),

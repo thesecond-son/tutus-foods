@@ -170,6 +170,23 @@ class AnalyticsTest extends TestCase
         Livewire::test(SalesStatsOverview::class, ['pageFilters' => ['range' => '30']])->assertSee('£42.00');
     }
 
+    /**
+     * Regression: chart refreshes and filter changes reach Livewire by component
+     * name, not class. Unregistered widgets threw "Unable to find component" and
+     * showed the "Error while loading page" pop-up.
+     */
+    public function test_widgets_can_be_found_by_livewire_name(): void
+    {
+        $this->actingAs($this->userWithRole('admin'));
+        \Filament\Facades\Filament::setCurrentPanel('admin');
+        \Filament\Facades\Filament::getCurrentPanel()->register();
+
+        foreach (\App\Filament\Pages\Analytics::WIDGETS as $class) {
+            $name = app(\Livewire\Mechanisms\ComponentRegistry::class)->getName($class);
+            Livewire::test($name, ['pageFilters' => ['range' => '30']])->assertOk();
+        }
+    }
+
     public function test_baker_cannot_open_analytics(): void
     {
         $this->actingAs($this->userWithRole('baker'))->get('/dashboard/analytics')->assertForbidden();

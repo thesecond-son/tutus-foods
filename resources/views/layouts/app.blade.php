@@ -9,7 +9,10 @@
         'defaultDescription' => "Handcrafted baked goods, festive treats, and signature brands from Tutu's Foods.",
     ])
 
-    <!-- <link rel="preload" as="image" href="{{ asset('storage/'.$homepage->hero['slides'][0]['image']) }}"> -->
+    {{-- Start downloading the first hero photo straight away (home page only). --}}
+    @if(request()->routeIs('home') && !empty($homepage->hero['slides'][0]['image'] ?? null))
+        <link rel="preload" as="image" fetchpriority="high" href="{{ asset('storage/'.$homepage->hero['slides'][0]['image']) }}">
+    @endif
 
     <!-- Tailwind CSS -->
      <!-- Vite Scripts & Styles -->
@@ -286,6 +289,7 @@ async function clearCart() {
         src="{{ !empty($homepage->footer['image']) ? asset('storage/'.$homepage->footer['image']) : asset('images/footer-bread.webp') }}"
         alt="{{ !empty($homepage->footer['image_alt']) ? $homepage->footer['image_alt'] : 'Freshly baked bread by Tutu’s Foods' }}"
         class="w-full h-full object-cover rounded-lg"
+        loading="lazy" decoding="async"
       >
     </div>
 
