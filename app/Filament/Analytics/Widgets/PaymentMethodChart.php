@@ -13,7 +13,7 @@ class PaymentMethodChart extends AnalyticsChart
         $split = $this->analytics()->paymentSplit();
 
         return $this->doughnut([
-            'Card' => $split['square']['orders'] ?? 0,
+            'Card (Square)' => $split['square']['orders'] ?? 0,
             'PayPal' => $split['paypal']['orders'] ?? 0,
         ], 'Orders');
     }
