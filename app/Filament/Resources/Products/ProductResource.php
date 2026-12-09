@@ -11,11 +11,11 @@ use App\Filament\Resources\Products\Schemas\ProductInfolist;
 use App\Filament\Resources\Products\Tables\ProductsTable;
 use App\Models\Product;
 use BackedEnum;
-use UnitEnum;
 use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Table;
+use UnitEnum;
 
 class ProductResource extends Resource
 {
@@ -23,7 +23,7 @@ class ProductResource extends Resource
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedRectangleStack;
 
-    protected static string | UnitEnum | null $navigationGroup = 'Product Management';
+    protected static string|UnitEnum|null $navigationGroup = 'Product Management';
 
     protected static ?string $recordTitleAttribute = 'name';
 
@@ -59,7 +59,7 @@ class ProductResource extends Resource
         ];
     }
 
-    //Access Management
+    // Access Management
     public static function canAccess(): bool
     {
         return auth()->user()->hasRole('admin');

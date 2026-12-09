@@ -9,7 +9,7 @@ class SalesByProductChart extends ChartWidget
 {
     protected static ?int $sort = 7;
 
-    protected int | string | array $columnSpan = 'full';
+    protected int|string|array $columnSpan = 'full';
 
     protected ?string $heading = 'Sales by Product';
 

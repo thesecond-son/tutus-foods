@@ -2,12 +2,10 @@
 
 namespace App\Filament\Resources\RefundPolicySettings\Schemas;
 
-use Filament\Schemas\Schema;
+use Filament\Forms\Components\RichEditor;
+use Filament\Forms\Components\TextInput;
 use Filament\Schemas\Components\Section;
-use Filament\Forms\Components\{
-    TextInput,
-    RichEditor,
-};
+use Filament\Schemas\Schema;
 
 class RefundPolicySettingForm
 {

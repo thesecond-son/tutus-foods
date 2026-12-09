@@ -2,12 +2,11 @@
 
 namespace App\Filament\Resources\PrivacyPolicySettings\Schemas;
 
-use Filament\Schemas\Schema;
+use Filament\Forms\Components\RichEditor;
+use Filament\Forms\Components\TextInput;
 use Filament\Schemas\Components\Section;
-use Filament\Forms\Components\{
-    TextInput,
-    RichEditor,
-};
+use Filament\Schemas\Schema;
+
 class PrivacyPolicySettingForm
 {
     public static function configure(Schema $schema): Schema

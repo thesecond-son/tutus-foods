@@ -2,9 +2,9 @@
 
 namespace App\Filament\Resources\DeliveryOptions\Schemas;
 
+use Filament\Forms\Components\Repeater;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
-use Filament\Forms\Components\Repeater;
 use Filament\Schemas\Schema;
 
 class DeliveryOptionForm
@@ -29,13 +29,11 @@ class DeliveryOptionForm
                     ->reactive(),
 
                 TextInput::make('rate')
-                    ->label(fn($get) => 
-                        $get('calculated_by') === 'flat_rate'
+                    ->label(fn ($get) => $get('calculated_by') === 'flat_rate'
                             ? 'Flat Rate (£)'
                             : 'Default Rate (£)'
                     )
-                    ->helperText(fn($get) =>
-                        $get('calculated_by') === 'flat_rate'
+                    ->helperText(fn ($get) => $get('calculated_by') === 'flat_rate'
                             ? 'Applies the same flat delivery rate to all orders.'
                             : 'Default charge applied if no weight range matches.'
                     )
@@ -46,7 +44,7 @@ class DeliveryOptionForm
                 Repeater::make('weightRanges')
                     ->label('Weight Ranges')
                     ->relationship('weightRanges')
-                    ->visible(fn($get) => $get('calculated_by') === 'weight_based')
+                    ->visible(fn ($get) => $get('calculated_by') === 'weight_based')
                     ->schema([
                         TextInput::make('min_weight')
                             ->numeric()

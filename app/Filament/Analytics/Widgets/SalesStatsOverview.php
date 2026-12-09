@@ -17,6 +17,8 @@ class SalesStatsOverview extends StatsOverviewWidget
 
     protected int|string|array $columnSpan = 'full';
 
+    protected ?string $heading = 'Sales';
+
     protected function getColumns(): int
     {
         return 5;

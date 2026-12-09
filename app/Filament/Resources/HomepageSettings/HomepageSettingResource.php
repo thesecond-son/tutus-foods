@@ -11,11 +11,11 @@ use App\Filament\Resources\HomepageSettings\Schemas\HomepageSettingInfolist;
 use App\Filament\Resources\HomepageSettings\Tables\HomepageSettingsTable;
 use App\Models\HomepageSetting;
 use BackedEnum;
-use UnitEnum;
 use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Table;
+use UnitEnum;
 
 class HomepageSettingResource extends Resource
 {
@@ -23,7 +23,7 @@ class HomepageSettingResource extends Resource
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedRectangleStack;
 
-    protected static string | UnitEnum | null $navigationGroup = 'Pages Settings';
+    protected static string|UnitEnum|null $navigationGroup = 'Pages Settings';
 
     protected static ?string $recordTitleAttribute = null;
 
@@ -59,7 +59,7 @@ class HomepageSettingResource extends Resource
         ];
     }
 
-    //Access Management
+    // Access Management
     public static function canAccess(): bool
     {
         return auth()->user()->hasRole('admin');

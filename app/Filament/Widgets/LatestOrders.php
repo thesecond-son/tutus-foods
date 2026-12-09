@@ -2,11 +2,11 @@
 
 namespace App\Filament\Widgets;
 
+use App\Models\Order;
 use Filament\Tables;
 use Filament\Tables\Table;
 use Filament\Widgets\TableWidget;
 use Illuminate\Database\Eloquent\Builder;
-use App\Models\Order;
 
 class LatestOrders extends TableWidget
 {
@@ -26,8 +26,7 @@ class LatestOrders extends TableWidget
 
                 Tables\Columns\TextColumn::make('customer_first_name')
                     ->label('Customer')
-                    ->formatStateUsing(fn ($state, $record) => 
-                        $record->customer_first_name . ' ' . $record->customer_last_name
+                    ->formatStateUsing(fn ($state, $record) => $record->customer_first_name.' '.$record->customer_last_name
                     )
                     ->sortable()
                     ->visible(fn () => auth()->user()->hasRole('admin')),

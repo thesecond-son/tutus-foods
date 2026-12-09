@@ -32,7 +32,7 @@ class OrderInfolist
                     ->badge(),
                 TextEntry::make('delivery_option_id')
                     ->label('Delivery Option')
-                    ->getStateUsing(fn($record) => $record->deliveryOption?->name ?? '-'),
+                    ->getStateUsing(fn ($record) => $record->deliveryOption?->name ?? '-'),
                 TextEntry::make('delivery_address')
                     ->placeholder('Delivery Address')
                     ->columnSpanFull(),
@@ -44,7 +44,7 @@ class OrderInfolist
                     ->columnSpanFull(),
                 TextEntry::make('pickup_location_id')
                     ->label('Pickup Location')
-                    ->getStateUsing(fn($record) => $record->pickupLocation?->name ?? '-')
+                    ->getStateUsing(fn ($record) => $record->pickupLocation?->name ?? '-')
                     ->placeholder('-'),
                 TextEntry::make('pickup_date')
                     ->date()

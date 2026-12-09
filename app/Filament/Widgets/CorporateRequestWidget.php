@@ -2,9 +2,9 @@
 
 namespace App\Filament\Widgets;
 
+use App\Models\CorporateRequest;
 use Filament\Widgets\StatsOverviewWidget;
 use Filament\Widgets\StatsOverviewWidget\Stat;
-use App\Models\CorporateRequest;
 
 class CorporateRequestWidget extends StatsOverviewWidget
 {
@@ -15,7 +15,7 @@ class CorporateRequestWidget extends StatsOverviewWidget
         return [
             Stat::make('Total Corporate Requests', CorporateRequest::count())
                 ->description('All corporate requests currently listed')
-                ->color('success'),  
+                ->color('success'),
         ];
     }
 }

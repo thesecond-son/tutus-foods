@@ -11,11 +11,11 @@ use App\Filament\Resources\AboutUsSettings\Schemas\AboutUsSettingsInfolist;
 use App\Filament\Resources\AboutUsSettings\Tables\AboutUsSettingsTable;
 use App\Models\AboutUsSettings;
 use BackedEnum;
-use UnitEnum;
 use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Table;
+use UnitEnum;
 
 class AboutUsSettingsResource extends Resource
 {
@@ -23,7 +23,7 @@ class AboutUsSettingsResource extends Resource
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedRectangleStack;
 
-    protected static string | UnitEnum | null $navigationGroup = 'Pages Settings';
+    protected static string|UnitEnum|null $navigationGroup = 'Pages Settings';
 
     protected static ?string $recordTitleAttribute = null;
 

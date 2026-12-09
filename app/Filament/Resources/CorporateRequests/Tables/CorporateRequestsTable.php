@@ -47,12 +47,12 @@ class CorporateRequestsTable
             ->recordActions([
                 ViewAction::make(),
                 EditAction::make()
-                ->visible(fn () => auth()->user()->hasRole('admin')),
+                    ->visible(fn () => auth()->user()->hasRole('admin')),
             ])
             ->toolbarActions([
                 BulkActionGroup::make([
                     DeleteBulkAction::make()
-                    ->visible(fn () => auth()->user()->hasRole('admin')),
+                        ->visible(fn () => auth()->user()->hasRole('admin')),
                 ]),
             ]);
     }

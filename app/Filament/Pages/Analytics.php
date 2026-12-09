@@ -2,14 +2,21 @@
 
 namespace App\Filament\Pages;
 
+use App\Filament\Analytics\Widgets\BuyingJourneyChart;
 use App\Filament\Analytics\Widgets\CategoryRevenueChart;
 use App\Filament\Analytics\Widgets\DeliveryPickupChart;
+use App\Filament\Analytics\Widgets\KeyPagesChart;
+use App\Filament\Analytics\Widgets\MostViewedProductsChart;
 use App\Filament\Analytics\Widgets\PaymentMethodChart;
 use App\Filament\Analytics\Widgets\SalesOverTimeChart;
 use App\Filament\Analytics\Widgets\SalesStatsOverview;
 use App\Filament\Analytics\Widgets\SeasonalSalesChart;
+use App\Filament\Analytics\Widgets\TopBlogPostsChart;
 use App\Filament\Analytics\Widgets\TopProductsByQuantityChart;
 use App\Filament\Analytics\Widgets\TopProductsByRevenueChart;
+use App\Filament\Analytics\Widgets\VisitorSourcesChart;
+use App\Filament\Analytics\Widgets\VisitsOverTimeChart;
+use App\Filament\Analytics\Widgets\VisitStatsOverview;
 use BackedEnum;
 use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\Select;
@@ -84,6 +91,13 @@ class Analytics extends BaseDashboard
         PaymentMethodChart::class,
         SeasonalSalesChart::class,
         CategoryRevenueChart::class,
+        VisitStatsOverview::class,
+        VisitsOverTimeChart::class,
+        BuyingJourneyChart::class,
+        VisitorSourcesChart::class,
+        KeyPagesChart::class,
+        MostViewedProductsChart::class,
+        TopBlogPostsChart::class,
     ];
 
     public function getWidgets(): array

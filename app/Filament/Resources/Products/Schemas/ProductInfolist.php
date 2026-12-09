@@ -41,21 +41,22 @@ class ProductInfolist
                     ->label('Options')
                     ->getStateUsing(function ($record) {
                         $options = $record->product_options;
-                        if (!is_array($options)) {
+                        if (! is_array($options)) {
                             return '-';
                         }
-                
+
                         return collect($options)
                             ->map(function ($option) {
                                 $name = $option['name'] ?? '';
                                 $values = collect($option['values'] ?? [])
                                     ->pluck('value')
                                     ->join(', ');
+
                                 return $values ? "{$name}: {$values}" : $name;
                             })
                             ->join(' | ');
                     })
-                    ->columnSpanFull(),                
+                    ->columnSpanFull(),
                 TextEntry::make('base_price')
                     ->numeric(),
                 IconEntry::make('pre_order')

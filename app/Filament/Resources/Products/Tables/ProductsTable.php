@@ -27,7 +27,7 @@ class ProductsTable
                 ImageColumn::make('image_url')
                     ->label('Image')
                     ->circular(),
-                    TextColumn::make('categories') // refers to the relationship
+                TextColumn::make('categories') // refers to the relationship
                     ->label('Categories')
                     ->getStateUsing(function ($record) {
                         // $record->categories is a Collection of Category models
@@ -54,14 +54,15 @@ class ProductsTable
                                     $values = collect($option['values'] ?? [])
                                         ->pluck('value')
                                         ->join(', ');
+
                                     return $values ? "{$name}: {$values}" : $name;
                                 })
                                 ->join(' | ');
                         }
-                
+
                         return '-';
                     })
-                    ->toggleable(),                
+                    ->toggleable(),
                 IconColumn::make('pre_order')
                     ->boolean(),
                 TextColumn::make('pre_order_expectation')

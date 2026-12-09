@@ -11,11 +11,10 @@ use App\Filament\Resources\CheckoutPageSettings\Schemas\CheckoutPageSettingInfol
 use App\Filament\Resources\CheckoutPageSettings\Tables\CheckoutPageSettingsTable;
 use App\Models\CheckoutPageSetting;
 use BackedEnum;
-use UnitEnum;
 use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
-use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Table;
+use UnitEnum;
 
 class CheckoutPageSettingResource extends Resource
 {
@@ -23,7 +22,7 @@ class CheckoutPageSettingResource extends Resource
 
     protected static string|BackedEnum|null $navigationIcon = 'heroicon-o-shopping-cart';
 
-    protected static string | UnitEnum | null $navigationGroup = 'Pages Settings';
+    protected static string|UnitEnum|null $navigationGroup = 'Pages Settings';
 
     protected static ?string $recordTitleAttribute = null;
 

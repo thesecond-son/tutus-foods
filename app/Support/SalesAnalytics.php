@@ -134,35 +134,51 @@ class SalesAnalytics
         };
     }
 
-    /** @return array{labels: list<string>, revenue: list<float>, orders: list<int>} */
-    public function overTime(): array
+    /** The day, week or month a date falls in, as a key from bucketLabels(). */
+    public function bucketKey(Carbon|string $date): string
     {
-        $grouping = $this->grouping();
-        $bucket = fn (Carbon $d) => match ($grouping) {
+        $d = Carbon::parse($date);
+
+        $start = match ($this->grouping()) {
             'day' => $d->copy()->startOfDay(),
             'week' => $d->copy()->startOfWeek(),
             'month' => $d->copy()->startOfMonth(),
         };
 
-        $buckets = [];
-        for ($d = $bucket($this->from); $d->lte($this->to); $d = match ($grouping) {
+        return $start->toDateString();
+    }
+
+    /** @return array<string, string> every bucket in the range: key => chart label */
+    public function bucketLabels(): array
+    {
+        $grouping = $this->grouping();
+        $labels = [];
+
+        for ($d = Carbon::parse($this->bucketKey($this->from)); $d->lte($this->to); $d = match ($grouping) {
             'day' => $d->copy()->addDay(),
             'week' => $d->copy()->addWeek(),
             'month' => $d->copy()->addMonth(),
         }) {
-            $buckets[$d->toDateString()] = [
-                'label' => match ($grouping) {
-                    'day' => $d->format('j M'),
-                    'week' => 'w/c '.$d->format('j M'),
-                    'month' => $d->format('M Y'),
-                },
-                'revenue' => 0.0,
-                'orders' => 0,
-            ];
+            $labels[$d->toDateString()] = match ($grouping) {
+                'day' => $d->format('j M'),
+                'week' => 'w/c '.$d->format('j M'),
+                'month' => $d->format('M Y'),
+            };
+        }
+
+        return $labels;
+    }
+
+    /** @return array{labels: list<string>, revenue: list<float>, orders: list<int>} */
+    public function overTime(): array
+    {
+        $buckets = [];
+        foreach ($this->bucketLabels() as $key => $label) {
+            $buckets[$key] = ['label' => $label, 'revenue' => 0.0, 'orders' => 0];
         }
 
         foreach ($this->paidOrders()->get(['created_at', 'total_amount']) as $order) {
-            $key = $bucket(Carbon::parse($order->created_at))->toDateString();
+            $key = $this->bucketKey($order->created_at);
             if (isset($buckets[$key])) {
                 $buckets[$key]['revenue'] += (float) $order->total_amount;
                 $buckets[$key]['orders']++;

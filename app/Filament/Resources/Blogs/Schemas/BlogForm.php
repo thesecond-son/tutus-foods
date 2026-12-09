@@ -4,10 +4,9 @@ namespace App\Filament\Resources\Blogs\Schemas;
 
 use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\FileUpload;
-use Filament\Forms\Components\TextInput;
-use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\RichEditor;
 use Filament\Forms\Components\Select;
+use Filament\Forms\Components\TextInput;
 use Filament\Schemas\Schema;
 use Illuminate\Support\Str;
 
@@ -33,8 +32,8 @@ class BlogForm
                     ->directory('blog-images')
                     ->preserveFilenames(),
                 RichEditor::make('content')->required()->toolbarButtons([
-                        'bold', 'italic', 'link', 'h1', 'h2', 'h3', 'bulletList', 'orderedList', 'blockquote'
-                ]), 
+                    'bold', 'italic', 'link', 'h1', 'h2', 'h3', 'bulletList', 'orderedList', 'blockquote',
+                ]),
                 TextInput::make('read_length')
                     ->numeric()
                     ->label('Read Time (minutes)')

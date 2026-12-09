@@ -11,11 +11,11 @@ use App\Filament\Resources\NewsletterSubscribers\Schemas\NewsletterSubscribersIn
 use App\Filament\Resources\NewsletterSubscribers\Tables\NewsletterSubscribersTable;
 use App\Models\NewsletterSubscriber;
 use BackedEnum;
-use UnitEnum;
 use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Table;
+use UnitEnum;
 
 class NewsletterSubscribersResource extends Resource
 {
@@ -23,7 +23,7 @@ class NewsletterSubscribersResource extends Resource
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedRectangleStack;
 
-    protected static string | UnitEnum | null $navigationGroup = 'Newsletter Management';
+    protected static string|UnitEnum|null $navigationGroup = 'Newsletter Management';
 
     protected static ?string $recordTitleAttribute = 'email';
 
@@ -58,8 +58,8 @@ class NewsletterSubscribersResource extends Resource
             'edit' => EditNewsletterSubscribers::route('/{record}/edit'),
         ];
     }
-    
-    //Access Management
+
+    // Access Management
     public static function canAccess(): bool
     {
         return auth()->user()->hasRole('admin');

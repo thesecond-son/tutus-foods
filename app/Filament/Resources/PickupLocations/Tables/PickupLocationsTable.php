@@ -19,7 +19,7 @@ class PickupLocationsTable
                     ->searchable(),
                 TextColumn::make('address')
                     ->searchable(),
-                    TextColumn::make('available_days')
+                TextColumn::make('available_days')
                     ->label('Available Days')
                     ->formatStateUsing(function ($state) {
                         // Handle null

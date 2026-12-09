@@ -12,42 +12,42 @@ class OrdersPerMonthChart extends ChartWidget
     protected ?string $heading = 'Orders Per Month';
 
     protected function getData(): array
-{
-    $orders = Order::query()
-        ->where('payment_status', 'paid')
-        ->where('created_at', '>=', now()->subMonths(11)->startOfMonth())
-        ->get(['created_at']);
+    {
+        $orders = Order::query()
+            ->where('payment_status', 'paid')
+            ->where('created_at', '>=', now()->subMonths(11)->startOfMonth())
+            ->get(['created_at']);
 
-    $monthlyOrders = [];
+        $monthlyOrders = [];
 
-    foreach ($orders as $order) {
-        $month = $order->created_at->format('Y-m');
+        foreach ($orders as $order) {
+            $month = $order->created_at->format('Y-m');
 
-        $monthlyOrders[$month] = ($monthlyOrders[$month] ?? 0) + 1;
-    }
+            $monthlyOrders[$month] = ($monthlyOrders[$month] ?? 0) + 1;
+        }
 
-    $labels = [];
-    $data = [];
+        $labels = [];
+        $data = [];
 
-    for ($i = 11; $i >= 0; $i--) {
-        $date = now()->subMonths($i);
+        for ($i = 11; $i >= 0; $i--) {
+            $date = now()->subMonths($i);
 
-        $key = $date->format('Y-m');
+            $key = $date->format('Y-m');
 
-        $labels[] = $date->format('M Y');
-        $data[] = $monthlyOrders[$key] ?? 0;
-    }
+            $labels[] = $date->format('M Y');
+            $data[] = $monthlyOrders[$key] ?? 0;
+        }
 
-    return [
-        'datasets' => [
-            [
-                'label' => 'Orders',
-                'data' => $data,
+        return [
+            'datasets' => [
+                [
+                    'label' => 'Orders',
+                    'data' => $data,
+                ],
             ],
-        ],
-        'labels' => $labels,
-    ];
-}
+            'labels' => $labels,
+        ];
+    }
 
     protected function getType(): string
     {

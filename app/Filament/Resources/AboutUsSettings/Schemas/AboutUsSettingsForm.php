@@ -2,15 +2,12 @@
 
 namespace App\Filament\Resources\AboutUsSettings\Schemas;
 
-use Filament\Schemas\Schema;
+use Filament\Forms\Components\FileUpload;
+use Filament\Forms\Components\Repeater;
+use Filament\Forms\Components\Textarea;
+use Filament\Forms\Components\TextInput;
 use Filament\Schemas\Components\Section;
-use Filament\Forms\Components\{
-    TextInput,
-    Textarea,
-    Repeater,
-    FileUpload,
-    Toggle
-};
+use Filament\Schemas\Schema;
 
 class AboutUsSettingsForm
 {
@@ -19,65 +16,65 @@ class AboutUsSettingsForm
         return $schema
             ->components([
                 Section::make('Hero Section')
-                ->schema([
-                    TextInput::make('hero.title')
-                        ->label('Hero Title')
-                        ->required(),
+                    ->schema([
+                        TextInput::make('hero.title')
+                            ->label('Hero Title')
+                            ->required(),
 
-                    Textarea::make('hero.subtitle1')
-                        ->label('Hero Subtitle One'),
+                        Textarea::make('hero.subtitle1')
+                            ->label('Hero Subtitle One'),
 
-                    Textarea::make('hero.subtitle2')
-                        ->label('Hero Subtitle Two'),
+                        Textarea::make('hero.subtitle2')
+                            ->label('Hero Subtitle Two'),
 
-                    TextInput::make('hero.button_text')
-                        ->label('Button Text'),
+                        TextInput::make('hero.button_text')
+                            ->label('Button Text'),
 
-                    TextInput::make('hero.button_link')
-                        ->label('Button Link')
-                        ->url(),
+                        TextInput::make('hero.button_link')
+                            ->label('Button Link')
+                            ->url(),
 
-                    Repeater::make('hero.images')
-                        ->label('Hero Images')
-                        ->schema([
-                            FileUpload::make('image')
-                                ->image()
-                                ->disk('public')
-                                ->directory('homepage/hero')
-                                ->imagePreviewHeight(120)
-                                ->visibility('public')
-                                ->required(),
-                            // FileUpload::make('secondary_image')
-                            //     ->image()
-                            //     ->disk('public')
-                            //     ->directory('homepage/hero')
-                            //     ->imagePreviewHeight(120)
-                            //     ->visibility('public')
-                            //     ->required(),
-                        ])
-                        ->minItems(2)
-                        ->maxItems(2)
-                        ->columns(2),
-                ])
-                ->columnSpanFull(),
+                        Repeater::make('hero.images')
+                            ->label('Hero Images')
+                            ->schema([
+                                FileUpload::make('image')
+                                    ->image()
+                                    ->disk('public')
+                                    ->directory('homepage/hero')
+                                    ->imagePreviewHeight(120)
+                                    ->visibility('public')
+                                    ->required(),
+                                // FileUpload::make('secondary_image')
+                                //     ->image()
+                                //     ->disk('public')
+                                //     ->directory('homepage/hero')
+                                //     ->imagePreviewHeight(120)
+                                //     ->visibility('public')
+                                //     ->required(),
+                            ])
+                            ->minItems(2)
+                            ->maxItems(2)
+                            ->columns(2),
+                    ])
+                    ->columnSpanFull(),
 
                 Section::make('Our Philosophy')
                     ->schema([
-                    TextInput::make('philisophy.title')
-                        ->label('Philosophy Title')
-                        ->required(),
+                        TextInput::make('philisophy.title')
+                            ->label('Philosophy Title')
+                            ->required(),
 
-                    Textarea::make('philisophy.description')
-                        ->label('Philosophy Description')
-                        ->rows(4)
-                        ->required(),
+                        Textarea::make('philisophy.description')
+                            ->label('Philosophy Description')
+                            ->rows(4)
+                            ->required(),
 
-                    TextInput::make('philisophy.button_text')
-                        ->label('Button Text'),
+                        TextInput::make('philisophy.button_text')
+                            ->label('Button Text'),
 
-                    TextInput::make('philisophy.button_link')
-                        ->url()
-                        ->required(),
+                        TextInput::make('philisophy.button_link')
+                            ->url()
+                            ->required(),
                     ])
                     ->columnSpanFull(),
 
@@ -90,10 +87,10 @@ class AboutUsSettingsForm
                             ->label('Tutus Family Categories')
                             ->schema([
                                 TextInput::make('title')
-                                ->required(),
+                                    ->required(),
                                 Textarea::make('subtitle')
-                                ->rows(3)
-                                ->required(),
+                                    ->rows(3)
+                                    ->required(),
                             ]),
                     ])
                     ->columnSpanFull(),
@@ -109,8 +106,8 @@ class AboutUsSettingsForm
                                 Textarea::make('paragraph')
                                     ->rows(3)
                                     ->required(),
-                        ])
-                        ->columns(3),
+                            ])
+                            ->columns(3),
                     ])
                     ->columnSpanFull(),
 
@@ -124,15 +121,15 @@ class AboutUsSettingsForm
                             ->schema([
                                 Textarea::make('paragraph')
                                     ->required(),
-                        ])
-                        ->columns(3),
+                            ])
+                            ->columns(3),
                     ])
                     ->columnSpanFull(),
 
                 // Textarea::make('info')
                 //     ->default(null)
                 //     ->columnSpanFull(),
-                
+
                 Section::make('Customer Reviews')
                     ->schema([
                         TextInput::make('reviews.title')
@@ -144,10 +141,10 @@ class AboutUsSettingsForm
                                 Textarea::make('review')
                                     ->required(),
                                 TextInput::make('name')
-                                     ->label('Reviewer Name')
+                                    ->label('Reviewer Name')
                                     ->required(),
-                        ])
-                        ->columns(3),
+                            ])
+                            ->columns(3),
                     ])
                     ->columnSpanFull(),
             ]);

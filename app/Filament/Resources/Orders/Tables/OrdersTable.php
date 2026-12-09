@@ -65,7 +65,7 @@ class OrdersTable
                     ->badge()
                     ->sortable()
                     ->searchable()
-                    ->visible(fn () => auth()->user()->hasRole('admin')), 
+                    ->visible(fn () => auth()->user()->hasRole('admin')),
                 TextColumn::make('payment_status')
                     ->badge(),
                 IconColumn::make('delivery_pickup_status')
@@ -83,12 +83,12 @@ class OrdersTable
             ->recordActions([
                 ViewAction::make(),
                 EditAction::make()
-                ->visible(fn () => auth()->user()->hasRole('admin')),
+                    ->visible(fn () => auth()->user()->hasRole('admin')),
             ])
             ->toolbarActions([
                 BulkActionGroup::make([
                     DeleteBulkAction::make()
-                    ->visible(fn () => auth()->user()->hasRole('admin')),
+                        ->visible(fn () => auth()->user()->hasRole('admin')),
                 ]),
             ]);
     }

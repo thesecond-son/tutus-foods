@@ -10,7 +10,7 @@ class GoodsSoldWidget extends BaseWidget
 {
     protected static ?int $sort = 2;
 
-    protected int | string | array $columnSpan = 1;
+    protected int|string|array $columnSpan = 1;
 
     protected function getStats(): array
     {
@@ -20,7 +20,7 @@ class GoodsSoldWidget extends BaseWidget
         return [
             Stat::make(
                 'Total Goods Sold',
-                '£' . number_format($totalGoodsSold, 2)
+                '£'.number_format($totalGoodsSold, 2)
             )
                 ->description('Total value of goods sold')
                 ->color('success'),

@@ -12,9 +12,9 @@ class CorporateRequestInfolist
         return $schema
             ->components([
                 TextEntry::make('name')
-                ->visible(fn () => auth()->user()->hasRole('admin')),
+                    ->visible(fn () => auth()->user()->hasRole('admin')),
                 TextEntry::make('phone')
-                ->visible(fn () => auth()->user()->hasRole('admin')),
+                    ->visible(fn () => auth()->user()->hasRole('admin')),
                 TextEntry::make('email')
                     ->label('Email address')
                     ->placeholder('-')

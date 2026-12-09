@@ -3,8 +3,8 @@
 namespace App\Filament\Resources\CheckoutPageSettings\Schemas;
 
 use Filament\Infolists\Components\TextEntry;
-use Filament\Schemas\Schema;
 use Filament\Schemas\Components\Section;
+use Filament\Schemas\Schema;
 
 class CheckoutPageSettingInfolist
 {
@@ -13,21 +13,21 @@ class CheckoutPageSettingInfolist
         return $schema
             ->components([
                 Section::make('Delivery / Posting Notice')
-                ->schema([
-                    TextEntry::make('shipping_notice')
-                        ->label('Shipping Notice Text')
-                        ->columnSpanFull(),
-                ])
-                ->columnSpanFull(),
+                    ->schema([
+                        TextEntry::make('shipping_notice')
+                            ->label('Shipping Notice Text')
+                            ->columnSpanFull(),
+                    ])
+                    ->columnSpanFull(),
 
                 Section::make('Seasonal Products Notice (e.g. Shop Christmas)')
-                ->schema([
-                    TextEntry::make('seasonal_notice')
-                        ->label('Seasonal Notice Text')
-                        ->placeholder('Default: ' . \App\Models\CheckoutPageSetting::DEFAULT_SEASONAL_NOTICE)
-                        ->columnSpanFull(),
-                ])
-                ->columnSpanFull(),
+                    ->schema([
+                        TextEntry::make('seasonal_notice')
+                            ->label('Seasonal Notice Text')
+                            ->placeholder('Default: '.\App\Models\CheckoutPageSetting::DEFAULT_SEASONAL_NOTICE)
+                            ->columnSpanFull(),
+                    ])
+                    ->columnSpanFull(),
 
                 Section::make('Meta')
                     ->schema([

@@ -11,11 +11,11 @@ use App\Filament\Resources\Blogs\Schemas\BlogInfolist;
 use App\Filament\Resources\Blogs\Tables\BlogsTable;
 use App\Models\Blog;
 use BackedEnum;
-use UnitEnum;
 use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Table;
+use UnitEnum;
 
 class BlogResource extends Resource
 {
@@ -23,7 +23,7 @@ class BlogResource extends Resource
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedRectangleStack;
 
-    protected static string | UnitEnum | null $navigationGroup = 'Blog Management';
+    protected static string|UnitEnum|null $navigationGroup = 'Blog Management';
 
     protected static ?string $recordTitleAttribute = 'title';
 
@@ -59,7 +59,7 @@ class BlogResource extends Resource
         ];
     }
 
-    //Access Management
+    // Access Management
     public static function canAccess(): bool
     {
         return auth()->user()->hasRole('admin');

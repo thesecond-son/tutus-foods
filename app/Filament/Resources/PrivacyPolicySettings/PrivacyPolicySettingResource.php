@@ -11,11 +11,11 @@ use App\Filament\Resources\PrivacyPolicySettings\Schemas\PrivacyPolicySettingInf
 use App\Filament\Resources\PrivacyPolicySettings\Tables\PrivacyPolicySettingsTable;
 use App\Models\PrivacyPolicySetting;
 use BackedEnum;
-use UnitEnum;
 use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Table;
+use UnitEnum;
 
 class PrivacyPolicySettingResource extends Resource
 {
@@ -23,7 +23,7 @@ class PrivacyPolicySettingResource extends Resource
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedRectangleStack;
 
-    protected static string | UnitEnum | null $navigationGroup = 'Pages Settings';
+    protected static string|UnitEnum|null $navigationGroup = 'Pages Settings';
 
     protected static ?string $recordTitleAttribute = null;
 

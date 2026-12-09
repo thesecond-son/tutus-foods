@@ -2,13 +2,9 @@
 
 namespace App\Filament\Resources\AboutUsSettings\Schemas;
 
-use Dom\Text;
-use Filament\Infolists\Components\{
-    TextEntry,
-    RepeatableEntry,
-    ImageEntry,
-    IconEntry
-};
+use Filament\Infolists\Components\ImageEntry;
+use Filament\Infolists\Components\RepeatableEntry;
+use Filament\Infolists\Components\TextEntry;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Schema;
 
@@ -40,7 +36,7 @@ class AboutUsSettingsInfolist
                         TextEntry::make('philisophy.button_text'),
                         TextEntry::make('philisophy.button_link'),
 
-                        ])
+                    ])
                     ->columnSpanFull(),
 
                 Section::make('Tutus Family Section')

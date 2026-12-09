@@ -11,7 +11,8 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
-        //
+        // Same instance for handle() and terminate(), so the page view is written after the response.
+        $this->app->singleton(\App\Http\Middleware\TrackPageView::class);
     }
 
     /**
