@@ -122,6 +122,11 @@
         {{-- DELIVERY BLOCK --}}
         <div id="method_block" class="mt-3 space-y-5">
           <div id="delivery_address_container" class="hidden space-y-3">
+            @if($deliveryPause ?? null)
+              <p id="delivery_pause_notice" style="background:#fff8fa;border:1px solid #ff5887;border-radius:8px;padding:10px 12px;font-size:14px;color:#1f2937;">
+                {{ $deliveryPause->deliveryNotice() }}
+              </p>
+            @endif
             <textarea name="delivery_address" id="delivery_address" placeholder="Delivery Address" required class="w-full border border-gray-200 rounded-lg px-3 py-2.5 text-sm resize-none focus:ring-2 focus:ring-[var(--brand-pink)] outline-none"></textarea>
 
             <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -310,6 +315,8 @@ document.addEventListener('DOMContentLoaded', function() {
         minDate: new Date().fp_incr(2),
         disableMobile: true,
         disable: [
+        // Closed dates set in the admin ("Closed Dates")
+        ...@json($closedPickupRanges ?? []),
         function(date) {
             const weekday = date.toLocaleString('en-US', { weekday: 'long' });
             // disable if the weekday is NOT in availableDays

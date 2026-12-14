@@ -1,0 +1,16 @@
+<?php
+
+namespace App\Filament\Resources\BlockedDates\Pages;
+
+use App\Filament\Resources\BlockedDates\BlockedDateResource;
+use Filament\Resources\Pages\ListRecords;
+
+class ListBlockedDates extends ListRecords
+{
+    protected static string $resource = BlockedDateResource::class;
+
+    protected function getHeaderActions(): array
+    {
+        return [\Filament\Actions\CreateAction::make()];
+    }
+}

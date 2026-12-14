@@ -151,6 +151,12 @@ class CheckoutController extends Controller
             return 'Some products in your cart are pickup-only. Please choose pickup.';
         }
 
+        // Closed dates set in the admin ("Closed Dates"): no pickups those days.
+        if ($request->delivery_type === 'pickup' && ($closed = \App\Models\BlockedDate::pickupBlockedOn($request->pickup_date))) {
+            return 'Pickups are not available from ' . $closed->start_date->format('j F') . ' to '
+                . $closed->end_date->format('j F') . '. Please choose another pickup date.';
+        }
+
         $cartItems = collect($cart);
         if ($cartItems->contains(fn ($i) => !empty($i['seasonal'])) && $cartItems->contains(fn ($i) => empty($i['seasonal']))) {
             return 'Seasonal items must be ordered separately. Please remove non-seasonal items to continue.';
@@ -183,7 +189,15 @@ class CheckoutController extends Controller
         $pickupLocations = PickupLocation::all();
         $checkoutSettings = CheckoutPageSetting::instance();
 
-        return view('web.checkout.index', compact('checkoutSettings','cart', 'deliveryOptions', 'pickupLocations'));
+        // Closed dates (admin "Closed Dates"): greyed out in the pickup calendar,
+        // and a notice on delivery while deliveries are paused.
+        $closedPickupRanges = \App\Models\BlockedDate::upcoming()
+            ->where('blocks_pickup', true)
+            ->map(fn ($b) => ['from' => $b->start_date->toDateString(), 'to' => $b->end_date->toDateString()])
+            ->values();
+        $deliveryPause = \App\Models\BlockedDate::deliveryPausedNow();
+
+        return view('web.checkout.index', compact('checkoutSettings','cart', 'deliveryOptions', 'pickupLocations', 'closedPickupRanges', 'deliveryPause'));
     }
 
     // --- Order creation after payment ---
