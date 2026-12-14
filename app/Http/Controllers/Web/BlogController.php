@@ -25,8 +25,10 @@ class BlogController extends Controller
         $category = BlogCategory::where('slug', $slug)->firstOrFail();
         $blogs = $category->blogs()->with('categories')->latest()->paginate(12);
         $categories = BlogCategory::withCount('blogs')->get();
+        // The layout footer reads the contact details from the homepage settings.
+        $homepage = HomepageSetting::firstOrFail();
 
-        return view('web.blog.index', compact('categories', 'blogs', 'category'));
+        return view('web.blog.index', compact('categories', 'blogs', 'category', 'homepage'));
     }
 
     public function show($slug)
