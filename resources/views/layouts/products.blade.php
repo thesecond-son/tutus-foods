@@ -50,6 +50,7 @@
 </head>
 
 <body class="font-sans antialiased bg-white text-gray-800">
+    @include('partials.staging-banner')
 
 <header>
   <nav class="w-full bg-white shadow-sm fixed top-0 z-50">
